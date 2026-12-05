@@ -4,7 +4,7 @@ category: media
 name: Plateia
 version: "1.1.0"
 tagline: Um só lugar, bonito e simples, para o Sonarr, o Radarr e o Bazarr
-icon: https://raw.githubusercontent.com/andrefranc0/franco-umbrel-app-store/main/plateia-src/public/icon.svg
+icon: https://raw.githubusercontent.com/andrefranc0/franco-umbrel-app-store/master/plateia-src/public/icon.svg
 description: >-
   Plateia é um front-end moderno que reúne o Sonarr, o Radarr e o Bazarr em uma única interface.
 
@@ -28,8 +28,8 @@ description: >-
   Os endereços internos do Umbrel já vêm preenchidos (sonarr_server_1:8989, radarr_server_1:7878 e bazarr_server_1:6767).
   As chaves de API ficam em Settings → General de cada app.
 developer: andrefranc0
-website: https://github.com/andrefranc0/franco-umbrel-app-store/tree/main/franco-plateia
-repo: https://github.com/andrefranc0/franco-umbrel-app-store/tree/main/plateia-src
+website: https://github.com/andrefranc0/franco-umbrel-app-store/tree/master/franco-plateia
+repo: https://github.com/andrefranc0/franco-umbrel-app-store/tree/master/plateia-src
 support: https://github.com/andrefranc0/franco-umbrel-app-store/issues
 port: 8790
 gallery: []

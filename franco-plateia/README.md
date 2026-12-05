@@ -41,7 +41,7 @@ Tudo isso fica em `~/umbrel/app-data/franco-plateia/data/config.json` no servido
 
 ## Publicando uma versão
 
-1. Envie as mudanças para a branch `main`.
+1. Envie as mudanças para a branch `master`.
 2. No GitHub: **Releases → Draft a new release → Choose a tag**, digite `plateia-v1.1.0` → **Create new tag** → **Publish release**.
 3. Na aba **Actions**, acompanhe "Plateia - publicar imagem Docker" (5 a 10 minutos). Ela gera `ghcr.io/andrefranc0/plateia:1.1.0` para amd64 e arm64.
 4. **Só na primeira vez:** no seu perfil do GitHub → **Packages → plateia → Package settings → Change visibility → Public**. Sem isso o Umbrel não consegue baixar a imagem.
@@ -53,7 +53,7 @@ As tags começam com `plateia-` para não se misturar com outros apps da loja.
 1. Altere o código em `plateia-src/` e aumente `version` em `plateia-src/package.json`.
 2. Crie o release `plateia-v1.1.1`.
 3. Atualize `image: ghcr.io/andrefranc0/plateia:1.1.1` em `franco-plateia/docker-compose.yml` e `version: "1.1.1"` (e `releaseNotes`) em `franco-plateia/umbrel-app.yml`.
-4. Envie para a `main`. O Umbrel vai oferecer a atualização.
+4. Envie para a `master`. O Umbrel vai oferecer a atualização.
 
 ## Primeiro acesso
 

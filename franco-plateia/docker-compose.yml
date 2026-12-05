@@ -1,0 +1,24 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # <id-do-app>_<serviço>_1
+      APP_HOST: franco-plateia_web_1
+      APP_PORT: 3000
+      # O Plateia tem login próprio. Troque para "true" se quiser
+      # exigir também o login do Umbrel antes de abrir o app.
+      PROXY_AUTH_ADD: "false"
+
+  web:
+    # Imagem publicada pelo workflow .github/workflows/plateia-docker.yml
+    image: ghcr.io/andrefranc0/plateia:1.1.0
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 10s
+    environment:
+      DATA_DIR: /data
+    volumes:
+      # Guarda o usuário, a senha (com hash) e as chaves de API.
+      # Nada disso fica no repositório: é preenchido na primeira abertura.
+      - ${APP_DATA_DIR}/data:/data

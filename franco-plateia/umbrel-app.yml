@@ -1,0 +1,45 @@
+manifestVersion: 1.1
+id: franco-plateia
+category: media
+name: Plateia
+version: "1.1.0"
+tagline: Um só lugar, bonito e simples, para o Sonarr, o Radarr e o Bazarr
+icon: https://raw.githubusercontent.com/andrefranc0/franco-umbrel-app-store/main/plateia-src/public/icon.svg
+description: >-
+  Plateia é um front-end moderno que reúne o Sonarr, o Radarr e o Bazarr em uma única interface.
+
+
+  • Busque séries e filmes e adicione com um clique
+
+  • Escolha quais temporadas e episódios monitorar
+
+  • Use a busca interativa para escolher a fonte do download (indexador, qualidade, tamanho e seeders)
+
+  • Acompanhe a fila de downloads e o histórico
+
+  • Peça ao Bazarr para buscar legendas, de forma automática ou manual
+
+  • Vários usuários: cada um vê só a própria lista, e o administrador vê tudo
+
+
+  🛠️ CONFIGURAÇÃO
+
+  Na primeira vez que você abrir o app, um assistente pede para criar seu usuário e senha e para informar o endereço e a chave de API de cada serviço.
+  Os endereços internos do Umbrel já vêm preenchidos (sonarr_server_1:8989, radarr_server_1:7878 e bazarr_server_1:6767).
+  As chaves de API ficam em Settings → General de cada app.
+developer: andrefranc0
+website: https://github.com/andrefranc0/franco-umbrel-app-store/tree/main/franco-plateia
+repo: https://github.com/andrefranc0/franco-umbrel-app-store/tree/main/plateia-src
+support: https://github.com/andrefranc0/franco-umbrel-app-store/issues
+port: 8790
+gallery: []
+path: ""
+releaseNotes: >-
+  Vários usuários: cada pessoa vê só o que adicionou, e o administrador vê tudo.
+  O administrador cria usuários em Ajustes e escolhe quem tem acesso a cada série ou filme.
+dependencies: []
+defaultUsername: ""
+defaultPassword: ""
+torOnly: false
+submitter: andrefranc0
+submission: https://github.com/andrefranc0/franco-umbrel-app-store

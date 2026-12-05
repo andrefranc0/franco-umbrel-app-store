@@ -1,0 +1,51 @@
+name: Plateia - publicar imagem Docker
+
+# Gera a imagem do Plateia para amd64 e arm64 (Umbrel Home, Raspberry Pi etc.)
+# e publica no GitHub Container Registry (ghcr.io/andrefranc0/plateia).
+# Para lançar uma versão, crie um release com a tag plateia-vX.Y.Z (ex.: plateia-v1.1.0).
+on:
+  push:
+    tags: ["plateia-v*"]
+    branches: [main]
+    paths: ["plateia-src/**", ".github/workflows/plateia-docker.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          # Token automático do GitHub Actions — nada para configurar
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/plateia
+          tags: |
+            type=match,pattern=plateia-v(\d+\.\d+\.\d+),group=1
+            type=match,pattern=plateia-v(\d+\.\d+),group=1
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./plateia-src
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

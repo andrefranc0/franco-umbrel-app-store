@@ -1,0 +1,18 @@
+{
+  "name": "plateia",
+  "version": "1.1.0",
+  "description": "Front-end único e moderno para Sonarr e Radarr",
+  "main": "server/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "DATA_DIR=./data node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "license": "MIT"
+}

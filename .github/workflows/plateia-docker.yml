@@ -6,7 +6,7 @@ name: Plateia - publicar imagem Docker
 on:
   push:
     tags: ["plateia-v*"]
-    branches: [main]
+    branches: [master]
     paths: ["plateia-src/**", ".github/workflows/plateia-docker.yml"]
   workflow_dispatch:
 

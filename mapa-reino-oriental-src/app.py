@@ -24,7 +24,7 @@ _trava = threading.Lock()
 def cfg_ler():
     c = {'usuario': 'admin', 'senha': generate_password_hash('admin'), 'trocar': True,
          'blocos': LIBERADOS, 'todos_blocos': False, 'ocultar': '\n'.join(f'{a} {b}' for a, b in OCULTAR),
-         'camadas': {}}
+         'camadas': {}, 'chefes': '\n'.join(P.CHEFES_PADRAO)}
     if CFG_ARQ.exists():
         try: c.update(json.loads(CFG_ARQ.read_text('utf-8')))
         except Exception: pass
@@ -54,7 +54,7 @@ def icone_padrao(grupo):
 def montar_dados():
     cfg = cfg_ler()
     colet = parte('coletaveis') or padroes_coletaveis()
-    pontos, nomes = P.montar(parte('configs'), parte('npcgen'), parte('elements'), colet)
+    pontos, nomes = P.montar(parte('configs'), parte('npcgen'), parte('elements'), colet, cfg['chefes'].splitlines())
     if not cfg.get('todos_blocos'):
         lib = {(int(b[2]), int(b[:2])) for b in cfg['blocos']}
         pontos = [p for p in pontos if P.bloco(p) in lib]
@@ -390,7 +390,7 @@ def menu():
 def montar_todos_grupos():
     cfg = cfg_ler(); bk = cfg['camadas']; cfg['camadas'] = {}
     colet = parte('coletaveis') or padroes_coletaveis()
-    pontos, nomes = P.montar(parte('configs'), parte('npcgen'), parte('elements'), colet)
+    pontos, nomes = P.montar(parte('configs'), parte('npcgen'), parte('elements'), colet, cfg['chefes'].splitlines())
     if not cfg.get('todos_blocos'):
         lib = {(int(b[2]), int(b[:2])) for b in cfg['blocos']}
         pontos = [p for p in pontos if P.bloco(p) in lib]
@@ -407,7 +407,7 @@ def filtros():
     if request.method == 'POST':
         if not csrf_ok(): abort(403)
         cfg['blocos'] = sorted(request.form.getlist('b')); cfg['todos_blocos'] = 'todos' in request.form
-        cfg['ocultar'] = request.form.get('ocultar', '')[:20000]; cfg_gravar(cfg); flash('Salvo.')
+        cfg['ocultar'] = request.form.get('ocultar', '')[:20000]; cfg['chefes'] = request.form.get('chefes', '')[:5000]; cfg_gravar(cfg); flash('Salvo.')
         return redirect(url_for('filtros'))
     lib = set(cfg['blocos'])
     g = ''
@@ -420,7 +420,8 @@ def filtros():
 <p class="mut">Blocos liberados (número = linha 00–10 de cima para baixo + coluna 0–8). Pontos fora dos blocos marcados ficam escondidos.</p>
 <div class="grade">{g}</div>
 <p class="mut" style="margin-top:16px">Pontos escondidos, um por linha, em coordenadas do jogo <code>X Y</code> (tolerância de 1). Esconde qualquer ponto naquela posição.</p>
-<textarea name="ocultar" rows="8" style="width:100%;box-sizing:border-box">{esc(cfg['ocultar'])}</textarea><p><button>Salvar</button></p></form></section>'''
+<textarea name="ocultar" rows="8" style="width:100%;box-sizing:border-box">{esc(cfg['ocultar'])}</textarea><p class="mut" style="margin-top:16px">Chefes: um nome ou ID por linha. Além destes, todo monstro cujo modelo seja de "boss" também vira chefe. Chefes usam o ícone de monstro com borda vermelha.</p>
+<textarea name="chefes" rows="5" style="width:100%;box-sizing:border-box">{esc(cfg['chefes'])}</textarea><p><button>Salvar</button></p></form></section>'''
     return pagina(corpo)
 
 # ---- conta

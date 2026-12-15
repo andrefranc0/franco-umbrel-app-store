@@ -208,9 +208,13 @@ def processar_surfaces(caminhos, pasta_saida, log=print):
 def bloco(p):
     return (int((p[1] + 9 * 1024 / 2) // 1024), int((11 * 1024 / 2 - p[3]) // 1024))
 
-def montar(configs, npcgen, elementos, coletaveis):
+CHEFES_PADRAO = ['Chama·Estrela Punitiva·Pena', 'Alma Caótica da Perdição', 'Mestre Espadachim Ku Xing']
+
+def montar(configs, npcgen, elementos, coletaveis, chefes=()):
     """Devolve (pontos, nomes). nomes[id] = [nome, grupo]. Os pontos são [id, x, y, z, tag]."""
     nomes = {}
+    chefes = {str(c).strip().lower() for c in chefes if str(c).strip()}
+    eh_chefe = lambda i, nm, mod: 'boss' in mod or nm.lower() in chefes or str(i) in chefes
     caixas = configs['caixas'] if configs else []
     outros = list(configs['outros']) if configs else []
     recursos, fontes, teleportes, monstros = [], [], [], []
@@ -225,13 +229,13 @@ def montar(configs, npcgen, elementos, coletaveis):
             for p in npc_pts:
                 m = mons.get(str(p[0]))
                 if m is None or m[0] in cenario: continue
-                monstros.append(p + ['m']); nomes[str(p[0])] = [m[0], 'Chefes' if 'boss' in m[1] else 'Monstros comuns']
+                monstros.append(p + ['m']); nomes[str(p[0])] = [m[0], 'Chefes' if eh_chefe(p[0], m[0], m[1]) else 'Monstros comuns']
             ids_m = {p[0] for p in monstros}
             outros = [p for p in outros if p[0] not in ids_m]
             for p in outros:
                 i = str(p[0])
                 if i in npcn: nomes[i] = [npcn[i], 'NPCs']
-                elif i in mons: nomes[i] = [mons[i][0], 'Monstros e chefes']
+                elif i in mons: nomes[i] = [mons[i][0], 'Chefes' if eh_chefe(i, mons[i][0], mons[i][1]) else 'Monstros e chefes']
             outros = [p for p in outros if (mons.get(str(p[0])) or [''])[0] not in ('Vaso', 'Espelho')]
             novos = []
             for p in recursos:

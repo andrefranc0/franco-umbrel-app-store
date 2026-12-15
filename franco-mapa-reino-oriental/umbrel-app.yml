@@ -2,7 +2,7 @@ manifestVersion: 1
 id: franco-mapa-reino-oriental
 category: gaming
 name: Mapa PW · Reino Oriental
-version: "1.0.1"
+version: "1.0.2"
 icon: https://raw.githubusercontent.com/andrefranc0/franco-umbrel-app-store/master/franco-mapa-reino-oriental/icon.ico
 tagline: Mapa interativo do Reino Oriental (Perfect World)
 description: >-

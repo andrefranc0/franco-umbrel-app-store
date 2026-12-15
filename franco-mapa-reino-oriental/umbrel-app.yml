@@ -3,6 +3,7 @@ id: franco-mapa-reino-oriental
 category: gaming
 name: Mapa PW · Reino Oriental
 version: "1.0.1"
+icon: https://raw.githubusercontent.com/andrefranc0/franco-umbrel-app-store/master/franco-mapa-reino-oriental/icon.png
 tagline: Mapa interativo do Reino Oriental (Perfect World)
 description: >-
   Mapa interativo do Continente Oriental do Perfect World Brasil, gerado a partir dos arquivos do próprio jogo.

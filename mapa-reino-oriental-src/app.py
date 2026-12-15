@@ -236,12 +236,21 @@ Cada envio substitui o anterior e o mapa é atualizado na hora.</p>
 <script>
 const CSRF={js(csrf())};
 const fila=document.getElementById('fila'), log=document.getElementById('log');
-function envia(file){{return new Promise((ok,er)=>{{const x=new XMLHttpRequest();const b=document.createElement('div');b.innerHTML='<small></small><progress max=100 value=0></progress>';fila.append(b);
- const s=b.querySelector('small'),p=b.querySelector('progress');s.textContent=file.name;
- x.upload.onprogress=e=>{{if(e.lengthComputable)p.value=e.loaded*100/e.total}};
- x.onload=()=>{{let r={{}};try{{r=JSON.parse(x.responseText)}}catch(e){{}};if(x.status==200){{s.textContent=file.name+' → enviado ('+r.tipo+'), processando…';ok(r)}}else{{s.textContent=file.name+' → '+(r.erro||x.status);er()}}}};
- x.onerror=()=>{{s.textContent=file.name+' → falha de rede';er()}};
- x.open('POST','enviar?nome='+encodeURIComponent(file.name));x.setRequestHeader('X-CSRF',CSRF);x.send(file);}})}}
+const PED=8*1024*1024;
+function pedaco(file,pos,fim,s,p){{return new Promise(res=>{{const x=new XMLHttpRequest();
+ x.upload.onprogress=e=>{{if(e.lengthComputable)p.value=(pos+e.loaded)*100/file.size}};
+ x.onload=()=>{{let r={{}};try{{r=JSON.parse(x.responseText)}}catch(e){{}};res({{st:x.status,r}})}};
+ x.onerror=()=>res({{st:0,r:{{}}}});x.ontimeout=x.onerror;
+ x.open('POST','enviar?nome='+encodeURIComponent(file.name)+'&pos='+pos+'&fim='+(fim?1:0));x.setRequestHeader('X-CSRF',CSRF);
+ x.send(file.slice(pos,Math.min(pos+PED,file.size)));}})}}
+async function envia(file){{const b=document.createElement('div');b.innerHTML='<small></small><progress max=100 value=0></progress>';fila.append(b);
+ const s=b.querySelector('small'),p=b.querySelector('progress');s.textContent=file.name;let pos=0,tent=0,r;
+ while(true){{const fim=pos+PED>=file.size;const q=await pedaco(file,pos,fim,s,p);
+  if(q.st==200){{tent=0;if(fim){{s.textContent=file.name+' → enviado ('+q.r.tipo+'), processando…';p.value=100;return q.r}}pos+=PED;continue}}
+  if(q.st==409&&q.r.tamanho!=null&&tent<20){{pos=q.r.tamanho;tent++;continue}}
+  if(q.st==0&&tent<20){{tent++;s.textContent=file.name+' → conexão caiu, tentando de novo ('+tent+')…';await new Promise(t=>setTimeout(t,2000));
+    const c=await fetch('tamanho?nome='+encodeURIComponent(file.name));if(c.ok)pos=(await c.json()).tamanho;continue}}
+  s.textContent=file.name+' → '+(q.r.erro||'falha '+q.st);throw 0}}}}
 document.getElementById('f').onsubmit=async e=>{{e.preventDefault();const fs=[...document.getElementById('arq').files];if(!fs.length)return;
  document.getElementById('go').disabled=true;fila.replaceChildren();
  fs.sort((a,b)=>(a.name.toLowerCase().endsWith('.pkx'))-(b.name.toLowerCase().endsWith('.pkx')));
@@ -300,11 +309,16 @@ def enviar():
     if not tipo: return jsonify(erro='não reconheci este arquivo pelo nome'), 400
     up = DATA / 'uploads'
     dest = up / ('surfaces.pkx' if tipo == 'surfaces_x' else 'surfaces.pck' if tipo == 'surfaces' else nome)
-    with open(dest, 'wb') as f:
+    pos = int(request.args.get('pos', 0)); fim = request.args.get('fim', '1') == '1'
+    atual = dest.stat().st_size if dest.exists() else 0
+    if pos == 0: atual = 0
+    if pos != atual: return jsonify(erro='posição inesperada', tamanho=atual), 409
+    with open(dest, 'wb' if pos == 0 else 'ab') as f:
         while True:
             b = request.stream.read(1 << 20)
             if not b: break
             f.write(b)
+    if not fim: return jsonify(tipo=tipo, tamanho=dest.stat().st_size)
     if tipo == 'surfaces_x': return jsonify(tipo='surfaces.pkx (usado junto com o surfaces.pck)')
     if tipo == 'surfaces':
         x = up / 'surfaces.pkx'
@@ -321,6 +335,13 @@ def processar_surfaces():
     if not pck.exists(): return jsonify(erro='sem surfaces.pck'), 400
     threading.Thread(target=trabalho, args=('surfaces', str(pck)), daemon=True).start()
     return jsonify(ok=1)
+
+@app.route('/admin/tamanho')
+@exige
+def tamanho():
+    nome = os.path.basename(request.args.get('nome', '')); tipo = tipo_arquivo(nome)
+    dest = DATA / 'uploads' / ('surfaces.pkx' if tipo == 'surfaces_x' else 'surfaces.pck' if tipo == 'surfaces' else nome)
+    return jsonify(tamanho=dest.stat().st_size if tipo and dest.exists() else 0)
 
 @app.route('/admin/status')
 @exige

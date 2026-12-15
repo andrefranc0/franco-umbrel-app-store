@@ -15,7 +15,7 @@ app.secret_key = _seg.read_text()
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', PERMANENT_SESSION_LIFETIME=60 * 60 * 12)
 
 # ------------------------------------------------------------ configuração (json em /data)
-GRUPOS_PADRAO_OFF = ['Pontos sem identificação', 'Pedras de Teleporte', 'NPCs', 'Monstros e chefes', 'Monstros comuns']
+GRUPOS_PADRAO_OFF = ['Pontos sem identificação', 'Pedras de Teleporte', 'NPCs', 'Monstros comuns']
 LIBERADOS = ['032', '033', '042', '052', '053', '061', '062', '063', '071', '072', '073']
 OCULTAR = [(495, 649), (498, 645), (541, 673), (540, 652), (537, 784), (395, 512)]
 CFG_ARQ = DATA / 'config.json'

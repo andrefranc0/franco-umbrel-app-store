@@ -235,8 +235,7 @@ def montar(configs, npcgen, elementos, coletaveis, chefes=()):
             for p in outros:
                 i = str(p[0])
                 if i in npcn: nomes[i] = [npcn[i], 'NPCs']
-                elif i in mons: nomes[i] = [mons[i][0], 'Chefes' if eh_chefe(i, mons[i][0], mons[i][1]) else 'Monstros e chefes']
-            outros = [p for p in outros if (mons.get(str(p[0])) or [''])[0] not in ('Vaso', 'Espelho')]
+            outros = [p for p in outros if str(p[0]) not in mons]   # pontos de navegação de monstros: já vêm do npcgen (ou são cenário), ficam de fora
             novos = []
             for p in recursos:
                 m = minas.get(str(p[0]))

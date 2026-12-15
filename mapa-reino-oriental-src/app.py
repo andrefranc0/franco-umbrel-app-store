@@ -241,7 +241,7 @@ function pedaco(file,pos,fim,s,p){{return new Promise(res=>{{const x=new XMLHttp
  x.upload.onprogress=e=>{{if(e.lengthComputable)p.value=(pos+e.loaded)*100/file.size}};
  x.onload=()=>{{let r={{}};try{{r=JSON.parse(x.responseText)}}catch(e){{}};res({{st:x.status,r}})}};
  x.onerror=()=>res({{st:0,r:{{}}}});x.ontimeout=x.onerror;
- x.open('POST','enviar?nome='+encodeURIComponent(file.name)+'&pos='+pos+'&fim='+(fim?1:0));x.setRequestHeader('X-CSRF',CSRF);
+ x.open('POST','/admin/enviar?nome='+encodeURIComponent(file.name)+'&pos='+pos+'&fim='+(fim?1:0));x.setRequestHeader('X-CSRF',CSRF);
  x.send(file.slice(pos,Math.min(pos+PED,file.size)));}})}}
 async function envia(file){{const b=document.createElement('div');b.innerHTML='<small></small><progress max=100 value=0></progress>';fila.append(b);
  const s=b.querySelector('small'),p=b.querySelector('progress');s.textContent=file.name;let pos=0,tent=0,r;
@@ -249,15 +249,15 @@ async function envia(file){{const b=document.createElement('div');b.innerHTML='<
   if(q.st==200){{tent=0;if(fim){{s.textContent=file.name+' → enviado ('+q.r.tipo+'), processando…';p.value=100;return q.r}}pos+=PED;continue}}
   if(q.st==409&&q.r.tamanho!=null&&tent<20){{pos=q.r.tamanho;tent++;continue}}
   if(q.st==0&&tent<20){{tent++;s.textContent=file.name+' → conexão caiu, tentando de novo ('+tent+')…';await new Promise(t=>setTimeout(t,2000));
-    const c=await fetch('tamanho?nome='+encodeURIComponent(file.name));if(c.ok)pos=(await c.json()).tamanho;continue}}
+    const c=await fetch('/admin/tamanho?nome='+encodeURIComponent(file.name));if(c.ok)pos=(await c.json()).tamanho;continue}}
   s.textContent=file.name+' → '+(q.r.erro||'falha '+q.st);throw 0}}}}
 document.getElementById('f').onsubmit=async e=>{{e.preventDefault();const fs=[...document.getElementById('arq').files];if(!fs.length)return;
  document.getElementById('go').disabled=true;fila.replaceChildren();
  fs.sort((a,b)=>(a.name.toLowerCase().endsWith('.pkx'))-(b.name.toLowerCase().endsWith('.pkx')));
  let surf=false;
  for(const f of fs){{try{{await envia(f);if(/surfaces.*\\.pck$/i.test(f.name))surf=true}}catch(e){{}}}}
- if(surf)await fetch('processar-surfaces',{{method:'POST',headers:{{'X-CSRF':CSRF}}}});
- const t=setInterval(async()=>{{const r=await (await fetch('status')).json();log.textContent=r.log.join('\\n');if(!r.ativo){{clearInterval(t);document.getElementById('go').disabled=false;if(r.log.length)log.textContent+='\\n\\nConcluído. Recarregue esta página para ver a situação.'}}}},1000);}};
+ if(surf)await fetch('/admin/processar-surfaces',{{method:'POST',headers:{{'X-CSRF':CSRF}}}});
+ const t=setInterval(async()=>{{const r=await (await fetch('/admin/status')).json();log.textContent=r.log.join('\\n');if(!r.ativo){{clearInterval(t);document.getElementById('go').disabled=false;if(r.log.length)log.textContent+='\\n\\nConcluído. Recarregue esta página para ver a situação.'}}}},1000);}};
 </script>'''
     return pagina(corpo)
 

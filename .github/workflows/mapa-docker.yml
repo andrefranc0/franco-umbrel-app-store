@@ -2,7 +2,7 @@ name: Publicar imagem
 on:
   push:
     branches: [main]
-    paths: ["mapa-reino-oriental-src/**", ".github/workflows/docker.yml"]
+    paths: ["mapa-reino-oriental-src/**", ".github/workflows/mapa-docker.yml"]
   workflow_dispatch:
 permissions:
   contents: read

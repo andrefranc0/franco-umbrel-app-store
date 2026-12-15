@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa do Reino Oriental</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font:14px system-ui,sans-serif;background:#0f1720;color:#e8e8e8}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#menu{position:fixed;top:10px;left:10px;z-index:10;width:34px;height:34px;margin:0;border-radius:8px;border:1px solid #456;background:#18222dee;color:#e8e8e8;font-size:18px;line-height:1}
+#p[hidden]{display:none}
+#p{position:fixed;top:52px;left:10px;width:250px;max-height:calc(100% - 86px);overflow:auto;background:#18222dee;padding:12px;border-radius:8px}
+input{font:inherit;max-width:100%} #p h1{font-size:16px;margin:0 0 8px} label{display:block;margin:5px 0}
+#dica{position:fixed;z-index:20;pointer-events:none;background:#14181d;color:#fff;border:1px solid #3a4452;border-radius:4px;padding:4px 9px;font:13px system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 8px #0008}
+#prog{margin-top:10px;padding-top:8px;border-top:1px solid #345} #prog input{width:150px} #restcod{width:140px!important} #progmsg{font-size:12px;opacity:.85;margin-top:4px;word-break:break-word}
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14181d;color:#fff;border:1px solid #3a4452;border-radius:6px;padding:7px 14px;z-index:30;pointer-events:none}
+#coord,#info{margin-top:8px;font-variant-numeric:tabular-nums}
+#camadas label{display:flex;align-items:center;gap:6px} #camadas img,#camadas b{width:20px;height:20px;flex:none}
+#camadas b{display:block;width:12px;height:12px;margin:4px;border-radius:50%} button{font:inherit;margin:2px 0;cursor:pointer}
+dialog{background:#18222d;color:#e8e8e8;border:1px solid #456;border-radius:8px;width:min(640px,90vw)}
+#grade{display:flex;flex-wrap:wrap;gap:3px;height:40vh;overflow:auto;margin:8px 0;align-content:flex-start}
+#grade canvas{width:32px;height:32px;border:2px solid transparent;cursor:pointer} #grade canvas.on{border-color:#fff}
+</style></head><body>
+<canvas id="c"></canvas><div id="dica" hidden></div>
+<dialog id="dlg"><h3 id="titulo"></h3>
+<label>Nome do item <input id="tnome" placeholder="Ex.: Cogumelo"></label>
+<div id="chips"></div><input id="filtro" placeholder="Filtrar pelo nome do arquivo (chinês)">
+<div id="grade"></div>
+<button id="mais">Mostrar mais</button> <button id="gravar">Gravar</button> <button id="limpar">Remover ícone e nome</button> <button id="fechar">Cancelar</button></dialog>
+<button id="menu" title="Mostrar/esconder o menu">☰</button>
+<div id="p"><h1>Reino Oriental</h1>
+<input id="busca" placeholder="Buscar por nome ou ID">
+<div><button id="todos">Todos</button> <button id="nenhum">Nenhum</button></div>
+<div id="camadas"></div>
+<div id="prog"><b>Meu progresso</b>
+<div id="progcont"></div>
+<div><button id="gerar">Gerar meu código</button> <button id="limparc">Limpar marcações</button></div>
+<div id="progcod" hidden><input id="codigo" readonly> <button id="copiarc">Copiar</button></div>
+<div><input id="restcod" placeholder="Colar código para restaurar"> <button id="restaurar">Restaurar</button></div>
+<div id="progmsg"></div></div>
+<div id="coord"></div><div id="info"></div></div>
+<div id="aviso" hidden></div>
+<script>window.ICONES_JOGO={t:__ICONES_T__};const CFG=__CFG__;</script>
+<script>
+const P=__PONTOS__, N=__NOMES__, W=9*1024, H=11*1024; // 9 colunas x 11 linhas
+const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d');
+let z=1,tx=0,ty=0,fundo=null,sel=null,arr=null;
+const jogo=(x,wz)=>`${Math.round(x/10+400)}, ${Math.round(wz/10+550)}`; // coordenadas do jogo (calibrado)
+const tela=p=>[(p[1]+W/2)*z+tx,(H/2-p[3])*z+ty];
+// tipos identificados: chave "g80769" -> {nome, icone}. Vêm do nomes.csv, do tipos.js e do navegador
+const GUARDA='mapa-reino-oriental';
+let T_={}; try{T_=JSON.parse(localStorage.getItem(GUARDA))||{};}catch(e){}
+const base={}; for(const id in N) if(N[id][0]) base['g'+id]=base['o'+id]=base['r'+id]=base['f'+id]=base['p'+id]=base['c'+id]=base['m'+id]={nome:N[id][0]};
+const TIPOS=Object.assign(base,window.TIPOS,T_);
+let iconesT={}; const NT={'0':'Baú de Exploração','1':'Baú de Missão','2':'Baú de Conquista'}, CT={'0':'#ffcc55','1':'#55ccff','2':'#ff5c5c'};
+const chave=p=>p[4]+p[0], tipo=p=>p[4][0]==='t'?{nome:NT[p[4][1]],icone:iconesT[p[4]]||(TIPOS[p[4]]||{}).icone}:TIPOS[chave(p)]||{};
+const nome=p=>tipo(p).nome||'ID '+p[0];
+const ECAT=p=>'rfpcom'.includes(p[4])&&N[p[0]]?N[p[0]][1]:'';
+const grupo=p=>p[4][0]==='t'?NT[p[4][1]]:tipo(p).nome&&!ECAT(p)?tipo(p).nome:ECAT(p)||(p[4]==='r'?'Recursos (coletáveis / relíquias)':'Pontos sem identificação');
+const COR_FIXA={'Chefes':'#ff3b3b'};
+const cor=p=>COR_FIXA[ECAT(p)]||(ECAT(p)?`hsl(${[...ECAT(p)].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360} 85% 60%)`:grupo(p)==='Pontos sem identificação'?'#9aa4ad':p[4][0]==='t'?CT[p[4][1]]:`hsl(${(p[0]*137)%360} 80% 62%)`);
+const imagens={}, imagem=src=>{if(!imagens[src]){imagens[src]=new Image();imagens[src].onload=()=>desenhar();imagens[src].src=src;}return imagens[src];};
+const FEITO=new Set(); const CHAVE='pwmapa_progresso'; let CODIGO='', msgT=0;
+const MARCAVEL=p=>p[4][0]==='t'||'rfpc'.includes(p[4]);
+function cyrb(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const k=s.charCodeAt(i);a=Math.imul(a^k,2654435761);b=Math.imul(b^k,1597334677);}
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return ((b>>>0)%256)*4294967296+(a>>>0);}
+const _h=new WeakMap(); const hp=p=>{let h=_h.get(p); if(!h){h=cyrb(p[4]+p[0]+':'+Math.round(p[1])+':'+Math.round(p[3])).toString(36); _h.set(p,h);} return h;};
+const desligadas=new Set(CFG.desligadas);
+function camadas(){
+  const q=new Map(); for(const p of P){const n=grupo(p); if(!q.has(n)) q.set(n,[p,0,0]); q.get(n)[1]++; if(FEITO.has(hp(p))) q.get(n)[2]++;}
+  const ord=CFG.ordem||[]; const pos=n=>{const i=ord.indexOf(n);return i<0?999:i;};
+  $('camadas').replaceChildren(...[...q].sort((a,b)=>pos(a[0])-pos(b[0])).map(([n,[p,total,feitos]])=>{
+    const l=document.createElement('label'), i=document.createElement('input'), icone=tipo(p).icone;
+    const s=document.createElement(icone?'img':'b'); if(icone){s.src=icone; if(p[4][0]!=='t') s.style.cssText='border-radius:50%;background:#1b1f24;border:2px solid '+cor(p)+';box-sizing:border-box';} else s.style.background=cor(p);
+    i.type='checkbox'; i.checked=!desligadas.has(n); i.onchange=()=>{i.checked?desligadas.delete(n):desligadas.add(n);desenhar();agendar();};
+    l.append(i,s,`${(CFG.rotulos||{})[n]||n} (${MARCAVEL(p)?feitos+'/':''}${total})`); return l;
+  }));
+}
+const visiveis=()=>{const q=$('busca').value.trim().toLowerCase();
+  return P.filter(p=>!desligadas.has(grupo(p))&&(String(p[0]).includes(q)||nome(p).toLowerCase().includes(q)));};
+function desenhar(){
+  const r=devicePixelRatio; c.width=innerWidth*r; c.height=innerHeight*r; g.setTransform(r,0,0,r,0,0);
+  if(fundo) g.drawImage(fundo,tx,ty,W*z,H*z);
+  g.strokeStyle='#ffffff22';
+  for(let x=0;x<=W;x+=1024){g.beginPath();g.moveTo(tx+x*z,ty);g.lineTo(tx+x*z,ty+H*z);g.stroke();}
+  for(let y=0;y<=H;y+=1024){g.beginPath();g.moveTo(tx,ty+y*z);g.lineTo(tx+W*z,ty+y*z);g.stroke();}
+  for(const p of visiveis()){
+    g.globalAlpha=FEITO.has(hp(p))?.35:1;
+    const [x,y]=tela(p), icone=tipo(p).icone, s=p===sel?30:22;
+    if(icone&&p[4][0]==='t'){const i=imagem(icone); if(i.complete) g.drawImage(i,x-s/2,y-s/2,s,s);
+      if(p===sel){g.strokeStyle='#fff';g.strokeRect(x-s/2,y-s/2,s,s);}}
+    else if(icone){const i=imagem(icone), r=s/2+1; // ícone dentro de um círculo
+      g.save(); g.beginPath(); g.arc(x,y,r,0,7); g.fillStyle='#1b1f24'; g.fill(); g.clip();
+      if(i.complete) g.drawImage(i,x-r+1.5,y-r+1.5,2*r-3,2*r-3); g.restore();
+      g.beginPath(); g.arc(x,y,r,0,7); g.lineWidth=p===sel?3:2; g.strokeStyle=p===sel?'#fff':cor(p); g.stroke(); g.lineWidth=1;}
+    else{g.beginPath(); g.arc(x,y,p===sel?8:5,0,7); g.fillStyle=cor(p); g.fill();
+      g.strokeStyle=p===sel?'#fff':'#000'; g.stroke();}
+  }
+  g.globalAlpha=1;
+}
+// enquadra a área onde há pontos (e não o mapa inteiro)
+function ajustar(){
+  const xs=P.map(p=>p[1]+W/2), ys=P.map(p=>H/2-p[3]);
+  const x0=Math.min(...xs)-150, x1=Math.max(...xs)+150, y0=Math.min(...ys)-150, y1=Math.max(...ys)+150;
+  const esq=$('p').hidden?0:280, w=innerWidth-esq, h=innerHeight;
+  z=Math.min(w/(x1-x0),h/(y1-y0))*.95; tx=esq+(w-(x1-x0)*z)/2-x0*z; ty=(h-(y1-y0)*z)/2-y0*z; desenhar();}
+$('menu').onclick=()=>{$('p').hidden=!$('p').hidden;};
+if(innerWidth<700) $('p').hidden=true;
+function zoom(f,x,y){const n=Math.min(2,Math.max(.03,z*f));tx=x-(x-tx)*n/z;ty=y-(y-ty)*n/z;z=n;desenhar();}
+c.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY);};
+const dedos=new Map();
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);dedos.set(e.pointerId,e);arr=[e.clientX,e.clientY];};
+c.onpointermove=e=>{
+  $('coord').textContent='Cursor: '+jogo((e.clientX-tx)/z-W/2,H/2-(e.clientY-ty)/z);
+  const a=dedos.get(e.pointerId);
+  const d=$('dica'), ach=a?null:visiveis().reverse().find(p=>{const [x,y]=tela(p);return Math.hypot(x-e.clientX,y-e.clientY)<12;});
+  if(ach){d.textContent=`${nome(ach)} · ${jogo(ach[1],ach[3])} (${Math.round(ach[2]/10)})`+(FEITO.has(hp(ach))?' · coletado':''); d.hidden=false;
+    d.style.left=Math.min(e.clientX+14,innerWidth-d.offsetWidth-6)+'px'; d.style.top=Math.max(4,e.clientY-d.offsetHeight-10)+'px'; c.style.cursor='pointer';}
+  else{d.hidden=true; c.style.cursor='';}
+  if(!a) return;
+  const outro=[...dedos.values()].find(o=>o.pointerId!==e.pointerId); dedos.set(e.pointerId,e);
+  if(outro){const d=q=>Math.hypot(q.clientX-outro.clientX,q.clientY-outro.clientY);
+    zoom(d(e)/d(a),(e.clientX+outro.clientX)/2,(e.clientY+outro.clientY)/2);return;}
+  tx+=e.clientX-a.clientX;ty+=e.clientY-a.clientY;desenhar();
+};
+c.onpointerleave=()=>{$('dica').hidden=true;};
+c.onpointerup=c.onpointercancel=e=>{
+  dedos.delete(e.pointerId);
+  if(!arr||Math.hypot(e.clientX-arr[0],e.clientY-arr[1])>5) return;
+  sel=visiveis().reverse().find(p=>{const [x,y]=tela(p);return Math.hypot(x-e.clientX,y-e.clientY)<12;})||null;
+  info(); desenhar();
+  if(sel) copiar(jogo(sel[1],sel[3]).replace(', ',' '));
+};
+c.ondblclick=e=>{
+  const p=visiveis().reverse().find(p=>{const [x,y]=tela(p);return Math.hypot(x-e.clientX,y-e.clientY)<12;});
+  if(!p||!MARCAVEL(p)) return;
+  const h=hp(p); FEITO.has(h)?FEITO.delete(h):FEITO.add(h);
+  aviso(FEITO.has(h)?'Marcado como coletado':'Marcação removida'); camadas(); desenhar(); resumo(); agendar();
+};
+function info(){
+  $('info').textContent=sel?`${nome(sel)} · ${sel[4][0]==='t'?'baú':'ID'} ${sel[0]} · posição ${jogo(sel[1],sel[3])} · altura ${Math.round(sel[2]/10)}`:'';
+}
+// ---- ícones do jogo (surfaces\\iconset) ----
+let atlas=null, alvo=null, marcado=null, limite=300;
+function tga(b){ // TGA 24/32 bits, sem compressão (tipo 2) ou RLE (tipo 10)
+  const w=b[12]|b[13]<<8, h=b[14]|b[15]<<8, bpp=b[16]>>3, tipo=b[2]; if((tipo!==2&&tipo!==10)||(bpp!==3&&bpp!==4)) return null;
+  let s=18+b[0]; const px=new Uint8Array(w*h*bpp);
+  if(tipo===2) px.set(b.subarray(s,s+px.length));
+  else for(let o=0;o<px.length;){const c=b[s++], n=(c&127)+1;
+    if(c&128){for(let i=0;i<n&&o<px.length;i++,o+=bpp)for(let k=0;k<bpp;k++)px[o+k]=b[s+k]; s+=bpp;}
+    else{for(let i=0;i<n*bpp&&o<px.length;i++)px[o++]=b[s++];}}
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const d=new ImageData(w,h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){const o=(((b[17]&32)?y:h-1-y)*w+x)*bpp;
+    d.data.set([px[o+2],px[o+1],px[o],bpp===4?px[o+3]:255],4*(y*w+x));}
+  c.getContext('2d').putImageData(d,0,0); return c;
+}
+async function icones(idx){
+  const pasta='surfaces\\version02\\特殊图标\\东陆地图\\';
+  for(const [tag,arq] of [['t00','探索宝匣_01'],['t01','探索宝匣_02'],['t10','任务宝匣_01'],['t11','任务宝匣_02'],['t20','挑战宝匣_01'],['t21','挑战宝匣_02']]){
+    const f=idx.get(pasta+arq+'.tga'); if(f){const c=tga(await conteudo(f)); if(c) iconesT[tag]=c.toDataURL();}
+  }
+  const d=idx.get('surfaces\\iconset\\iconlist_ivtrm.dds'), t=idx.get('surfaces\\iconset\\iconlist_ivtrm.txt');
+  if(d&&t){
+    const img=dds(await conteudo(d),true), linhas=texto(await conteudo(t)).split(/\r?\n/);
+    if(img) atlas={img,w:+linhas[0],h:+linhas[1],nomes:linhas.slice(4).filter(Boolean)};
+  }
+  await autoIcones(idx);
+  if(atlas){const cv=document.createElement('canvas'); cv.width=atlas.img.width; cv.height=atlas.img.height; cv.getContext('2d').drawImage(atlas.img,0,0);
+    const auto={}; for(const k in TIPOS) if(k[0]==='c'&&TIPOS[k].icone) auto[k]=TIPOS[k].icone;
+    SALVAR_IC={t:iconesT,auto,atlas:{w:atlas.w,h:atlas.h,nomes:atlas.nomes,png:cv.toDataURL('image/png')}};}
+  camadas(); desenhar();
+}
+let SALVAR_IC=null;
+// ícones automáticos dos coletáveis: procura no atlas do jogo pelo nome chinês do item; relíquias usam o ícone do item de missão
+const AUTO={'Cogumelinho':['蘑菇','菇'],'Lótus Noturna':['荷花'],'Concha':['海澜贝','贝壳'],'Pena de Fênix':['凤鸾羽毛','羽毛'],
+  'Jade da Essência Espiritual':['灵息髓玉','髓玉'],'Dente-de-Leão':['蒲公英'],'Trepadeira de Sangue Venenosa':['藤蔓'],
+  'Espada Quebrada do Passado':['断剑'],'Vermelho da Saudade':['枫叶'],'Caracol de Água Cristalina':['泥螺','螺']};
+const BORDA={'Relíquia (Raiz)':'#5cff7a','Relíquia (Cauda)':'#c77dff'};
+async function autoIcones(idx){
+  let pacote=null; const f=idx.get('surfaces\\男物品\\遗失的包裹.dds');
+  if(f){try{pacote=dds(await conteudo(f),true);}catch(e){}}
+  for(const id in N){
+    const nm=N[id][0], ch='c'+id; if(!['c'].length||+id<9000000||(TIPOS[ch]||{}).icone) continue;
+    let c=null;
+    if(BORDA[nm]&&pacote){c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d');g.drawImage(pacote,0,0,48,48);g.lineWidth=4;g.strokeStyle=BORDA[nm];g.strokeRect(2,2,44,44);}
+    else if(AUTO[nm]&&atlas){for(const k of AUTO[nm]){const i=atlas.nomes.findIndex(n=>n.includes(k)); if(i>=0){c=recorte(i);break;}}}
+    if(c) TIPOS[ch]=Object.assign({},TIPOS[ch],{icone:c.toDataURL()});
+  }
+}
+function recorte(i){
+  const c=document.createElement('canvas'), col=atlas.img.width/atlas.w; c.width=atlas.w; c.height=atlas.h;
+  c.getContext('2d').drawImage(atlas.img,(i%col)*atlas.w,Math.floor(i/col)*atlas.h,atlas.w,atlas.h,0,0,atlas.w,atlas.h); return c;
+}
+function grade(){
+  const q=$('filtro').value.trim().toLowerCase();
+  const achados=atlas.nomes.map((n,i)=>[n,i]).filter(([n])=>n.toLowerCase().includes(q));
+  $('grade').replaceChildren(...achados.slice(0,limite).map(([n,i])=>{
+    const c=recorte(i); c.title=n; c.onclick=()=>{marcado=c.toDataURL();$('grade').querySelector('.on')?.classList.remove('on');c.classList.add('on');}; return c;
+  }));
+  $('mais').hidden=achados.length<=limite;
+}
+function escolher(p){
+  if(!atlas){alert('Primeiro carregue o surfaces.pck para eu ler os ícones do jogo.');return;}
+  alvo=p; marcado=tipo(p).icone||null; limite=300;
+  $('titulo').textContent=`Identificar ID ${p[0]}`; $('tnome').value=tipo(p).nome||''; $('filtro').value='';
+  grade(); $('dlg').showModal();
+}
+for(const [rotulo,q] of [['Todos',''],['Cogumelo','菇'],['Erva','草'],['Madeira','木'],['Minério','矿'],['Pedra','石'],['Baú','箱']]){
+  const bt=document.createElement('button'); bt.textContent=rotulo; bt.onclick=()=>{$('filtro').value=q;limite=300;grade();}; $('chips').append(bt,' ');
+}
+$('filtro').oninput=()=>{limite=300;grade();};
+$('mais').onclick=()=>{limite+=600;grade();};
+$('fechar').onclick=()=>$('dlg').close();
+function gravar(valor){
+  const k=chave(alvo); if(valor) TIPOS[k]=T_[k]=valor; else{delete TIPOS[k];delete T_[k];}
+  try{localStorage.setItem(GUARDA,JSON.stringify(T_));}catch(e){alert('O navegador não deixou guardar. Use "Salvar tipos.js".');}
+  $('dlg').close(); camadas(); info(); desenhar();
+}
+$('gravar').onclick=()=>gravar({nome:$('tnome').value.trim(),icone:marcado});
+$('limpar').onclick=()=>gravar(null);
+$('todos').onclick=()=>{desligadas.clear();camadas();desenhar();agendar();};
+$('nenhum').onclick=()=>{P.forEach(p=>desligadas.add(grupo(p)));camadas();desenhar();agendar();};
+camadas();
+$('busca').oninput=desenhar;
+const K1=0xA8937462, K2=0xF1A43653;
+let partes=null, entradas=[];
+
+async function ler(pos,n){
+  const b=new Blob(partes).slice(pos,pos+n);
+  return new Uint8Array(await b.arrayBuffer());
+}
+async function inflar(b){
+  const s=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+const u32=(b,o=0)=>new DataView(b.buffer,b.byteOffset+o,4).getUint32(0,true);
+
+async function abrir(arquivos){
+  const pck=arquivos.find(f=>/\.pck$/i.test(f.name));
+  if(!pck) throw new Error('selecione um arquivo .pck');
+  const pkx=arquivos.find(f=>/\.pkx$/i.test(f.name));
+  partes=pkx?[pck,pkx]:[pck];
+  const total=new Blob(partes).size;
+  const n=u32(await ler(total-8,4));
+  const v3=u32(await ler(total-4,4))===0x20003; // formato novo: endereços de 64 bits
+  const r=await ler(total-(v3?280:272),8);
+  const ini=v3?(u32(r,4)^0xFFFFFFFF)*4294967296+((u32(r)^K1)>>>0):(u32(r)^K1)>>>0;
+  if(ini>=total||n>2e6) throw new Error('formato ou chave diferente do padrão');
+  const tab=await ler(ini,total-ini);
+  const gbk=new TextDecoder('gbk');
+  const out=[]; let p=0;
+  for(let i=0;i<n;i++){
+    const t=(u32(tab,p)^K1)>>>0;
+    if(t>(v3?288:276)||((u32(tab,p+4)^K2)>>>0)!==t) throw new Error('chave do PCK diferente do padrão (servidor privado?)');
+    let e=tab.subarray(p+8,p+8+t); p+=8+t;
+    if(t<(v3?288:276)) e=await inflar(e);
+    out.push({nome:gbk.decode(e.subarray(0,260)).split('\0')[0].replace(/\//g,'\\'),
+      ...(v3?{pos:u32(e,264)+u32(e,268)*4294967296, tam:u32(e,272), comp:u32(e,276)}
+          :{pos:u32(e,260), tam:u32(e,264), comp:u32(e,268)})});
+  }
+  return out;
+}
+async function conteudo(e){
+  const b=await ler(e.pos,e.comp);
+  return e.comp<e.tam?inflar(b):b;
+}
+function texto(b){
+  const enc=b[0]==255&&b[1]==254?'utf-16le':b[0]==239&&b[1]==187?'utf-8':'gbk';
+  return new TextDecoder(enc).decode(b);
+}
+function dds(b,alfa){
+  const h=u32(b,12), w=u32(b,16), tipo=new TextDecoder().decode(b.subarray(84,88));
+  if(!/^DXT[135]$/.test(tipo)||w>8192||h>8192) return null;
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const img=new ImageData(w,h); let p=128;
+  const rgb=v=>[(v>>11)*255/31,(v>>5&63)*255/63,(v&31)*255/31];
+  for(let y=0;y<h;y+=4) for(let x=0;x<w;x+=4){
+    let al=null; // alfa só para ícones; o mapa ignora a transparência
+    if(tipo!=='DXT1'){
+      if(alfa){al=new Array(16);
+        if(tipo==='DXT3'){for(let j=0;j<16;j++) al[j]=(b[p+(j>>1)]>>((j&1)*4)&15)*17;}
+        else{const a0=b[p],a1=b[p+1],t=[a0,a1]; for(let k=1;k<7;k++) t.push(a0>a1?((7-k)*a0+k*a1)/7:k<6?((6-k)*a0+k*a1)/5:k===6?0:255);
+          if(a0<=a1){t[6]=0;t[7]=255;}
+          let lo=b[p+2]|b[p+3]<<8|b[p+4]<<16|b[p+5]<<24, hi=b[p+6]|b[p+7]<<8; 
+          for(let j=0;j<16;j++){const bit=3*j; const v=bit<32?(bit+3<=32?(lo>>>bit)&7:((lo>>>bit)|(hi<<(32-bit)))&7):(hi>>(bit-32))&7; al[j]=t[v];}}}
+      p+=8;}
+    const a=b[p]|b[p+1]<<8, d=b[p+2]|b[p+3]<<8, A=rgb(a), B=rgb(d);
+    const tres=tipo==='DXT1'&&a<=d;
+    const cor=[A,B,A.map((v,i)=>tres?(v+B[i])/2:(2*v+B[i])/3),tres?[0,0,0]:A.map((v,i)=>(v+2*B[i])/3)];
+    const bits=u32(b,p+4); p+=8;
+    for(let j=0;j<16;j++){
+      const px=x+(j&3), py=y+(j>>2);
+      if(px<w&&py<h) img.data.set([...cor[bits>>>(2*j)&3],al?al[j]:255],(py*w+px)*4);
+    }
+  }
+  c.getContext('2d').putImageData(img,0,0); return c;
+}
+
+// Blocos surfaces\maps224\LLC.dds: LL = linha (00 a 10, norte para sul), C = coluna (0 a 8)
+const T=384; // pixels por bloco na imagem final
+// ícones salvos antes (icones_jogo.js ao lado do html): dispensam o surfaces.pck
+(function(){const I=window.ICONES_JOGO; if(!I) return;
+  Object.assign(iconesT,I.t||{});
+  for(const k in I.auto||{}) if(!(T_[k]||{}).icone) TIPOS[k]=Object.assign({},TIPOS[k],{icone:I.auto[k]});
+  if(I.atlas){const img=new Image(); img.onload=()=>{atlas={img,w:I.atlas.w,h:I.atlas.h,nomes:I.atlas.nomes}; camadas(); desenhar();}; img.src=I.atlas.png;}
+  camadas();})();
+// no site publicado, a imagem salva ao lado do html carrega sozinha
+const pronta=new Image(); pronta.onload=()=>{fundo=fundo||pronta;}; pronta.src='fundo.jpg?v=__V__';
+// ícones escolhidos à mão (embutidos): têm prioridade sobre os automáticos, mas não sobre os que você define no navegador
+const FIXOS=__FIXOS__;
+for(const id in N){const nm=N[id][1]; if(!FIXOS[nm]) continue; for(const t of 'cfprm'){const k=t+id; if(!(T_[k]||{}).icone) TIPOS[k]=Object.assign({},TIPOS[k],{icone:FIXOS[nm]});}}
+camadas();
+
+// ================= progresso (coletados) =================
+const API_PROGRESSO='__API__';   // vazio = sem servidor: o código carrega o próprio progresso
+const aviso=t=>{const a=$('aviso'); a.textContent=t; a.hidden=false; clearTimeout(msgT); msgT=setTimeout(()=>a.hidden=true,1400);};
+function copiar(t){
+  const ok=()=>aviso('Copiado: '+t);
+  const velho=()=>{const x=document.createElement('textarea'); x.value=t; x.style.position='fixed'; x.style.opacity=0; document.body.append(x); x.select(); try{document.execCommand('copy'); ok();}catch(e){} x.remove();};
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,velho); else velho();
+}
+const estado=()=>({c:[...FEITO],d:[...desligadas],k:CODIGO});
+function guardarLocal(){try{localStorage.setItem(CHAVE,JSON.stringify(estado()));}catch(e){}}
+function aplicar(s){
+  FEITO.clear(); for(const h of s.c||[]) FEITO.add(h);
+  if(s.d){desligadas.clear(); for(const n of s.d) desligadas.add(n);}
+  camadas(); desenhar(); resumo();
+}
+function resumo(){const total=P.filter(MARCAVEL).length, f=P.filter(p=>MARCAVEL(p)&&FEITO.has(hp(p))).length;
+  $('progcont').textContent=`${f} de ${total} coletados`;}
+let tempo=0, ultima='';
+function agendar(){clearTimeout(tempo); tempo=setTimeout(async()=>{
+  const j=JSON.stringify(estado()); if(j===ultima) return; ultima=j; guardarLocal(); resumo();
+  if(API_PROGRESSO&&CODIGO){try{await fetch(API_PROGRESSO+'?c='+CODIGO,{method:'POST',body:JSON.stringify({c:[...FEITO],d:[...desligadas]})}); msg('Progresso salvo.');}catch(e){msg('Sem conexão: salvo só neste navegador.');}}
+  else if(CODIGO) montarBackup().then(b=>$('codigo').value=b);
+},500);}
+const msg=t=>$('progmsg').textContent=t;
+// código "sem servidor": contém o progresso compactado
+const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let backup='';
+function gerarBackup(){return backup;}
+async function montarBackup(){
+  const txt=JSON.stringify({c:[...FEITO],d:[...desligadas]});
+  const cs=new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  backup='PW1.'+b64(new Uint8Array(await new Response(cs).arrayBuffer())); return backup;
+}
+async function lerBackup(cod){
+  const ds=new Blob([ub64(cod.slice(4))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(ds).text());
+}
+const ALFA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const novoCodigo=()=>{const b=crypto.getRandomValues(new Uint8Array(12)); let s=''; for(let i=0;i<12;i++){s+=ALFA[b[i]%32]; if(i%4===3&&i<11)s+='-';} return s;};
+$('gerar').onclick=async()=>{
+  try{
+    if(API_PROGRESSO){
+      if(!CODIGO){const k=novoCodigo(); const r=await fetch(API_PROGRESSO+'?c='+k+'&novo=1',{method:'POST',body:JSON.stringify({c:[...FEITO],d:[...desligadas]})});
+        if(!r.ok) throw new Error('servidor '+r.status); CODIGO=k;}
+      $('codigo').value=CODIGO; msg('Guarde este código. A partir de agora tudo é salvo automaticamente para ele.');
+    }else{
+      CODIGO='local'; $('codigo').value=await montarBackup();
+      msg('Este código contém o seu progresso atual. Gere de novo depois de marcar mais coisas (ele é atualizado aqui sozinho).');
+    }
+    $('progcod').hidden=false; guardarLocal();
+  }catch(e){msg('Não consegui gerar o código: '+e.message);}
+};
+$('copiarc').onclick=()=>copiar($('codigo').value);
+$('restaurar').onclick=async()=>{
+  const k=$('restcod').value.trim(); if(!k) return;
+  try{
+    let s;
+    if(k.startsWith('PW1.')) s=await lerBackup(k);
+    else{
+      if(!API_PROGRESSO) throw new Error('código inválido');
+      const r=await fetch(API_PROGRESSO+'?c='+encodeURIComponent(k.toUpperCase())); if(!r.ok) throw new Error('código não encontrado');
+      s=await r.json(); CODIGO=k.toUpperCase(); $('codigo').value=CODIGO; $('progcod').hidden=false;
+    }
+    aplicar(s); ultima=''; agendar(); msg('Progresso restaurado.');
+  }catch(e){msg('Não consegui restaurar: '+e.message);}
+};
+$('limparc').onclick=()=>{if(confirm('Apagar todas as marcações de coletado?')){FEITO.clear(); camadas(); desenhar(); agendar();}};
+// sessão anterior
+try{const s=JSON.parse(localStorage.getItem(CHAVE)||'null'); if(s){CODIGO=s.k&&s.k!=='local'?s.k:(s.k||''); aplicar(s); if(CODIGO){$('progcod').hidden=false; if(CODIGO==='local') montarBackup().then(b=>$('codigo').value=b); else $('codigo').value=CODIGO;}}}catch(e){}
+resumo();
+onresize=ajustar; ajustar();
+</script></body></html>

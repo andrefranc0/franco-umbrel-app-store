@@ -1,0 +1,26 @@
+manifestVersion: 1
+id: franco-mapa-reino-oriental
+category: gaming
+name: Mapa PW · Reino Oriental
+version: "1.0.0"
+tagline: Mapa interativo do Reino Oriental (Perfect World)
+description: >-
+  Mapa interativo do Continente Oriental do Perfect World Brasil, gerado a partir dos arquivos do próprio jogo.
+  Mostra baús, coletáveis, relíquias e fontes de energia, com marcação de coletados e código para restaurar o progresso.
+
+
+  Painel de administrador em /admin (usuário e senha padrão: admin / admin, troque no primeiro acesso) para enviar os arquivos
+  .pck/.data do jogo e configurar o que aparece no menu lateral.
+developer: andrefranc0
+website: https://github.com/andrefranc0/franco-umbrel-app-store
+dependencies: []
+repo: https://github.com/andrefranc0/franco-umbrel-app-store
+support: https://github.com/andrefranc0/franco-umbrel-app-store/issues
+port: 8765
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: Primeira versão.
+submitter: andrefranc0
+submission: https://github.com/andrefranc0/franco-umbrel-app-store

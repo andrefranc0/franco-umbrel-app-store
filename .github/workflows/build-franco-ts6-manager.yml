@@ -1,0 +1,84 @@
+name: Build franco-ts6-manager
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "franco-ts6-manager/**"
+      - ".github/workflows/build-franco-ts6-manager.yml"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag ou branch oficial em uniskela/ts6-manager"
+        required: true
+        default: "v1.12.1"
+      tag:
+        description: "Tag da imagem Docker no GHCR"
+        required: true
+        default: "1.12.1"
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout official uniskela/ts6-manager
+        uses: actions/checkout@v4
+        with:
+          repository: uniskela/ts6-manager
+          ref: ${{ github.event.inputs.ref || 'v1.12.1' }}
+          path: upstream
+
+      - name: Define image name and Dockerfile
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "IMAGE_NAME=${REGISTRY}/${OWNER}/franco-ts6-manager" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=${{ github.event.inputs.tag || '1.12.1' }}" >> "$GITHUB_ENV"
+
+          for f in upstream/Dockerfile.all-in-one upstream/docker/Dockerfile.all-in-one upstream/Dockerfile; do
+            if [ -f "$f" ]; then
+              echo "DOCKERFILE=$f" >> "$GITHUB_ENV"
+              echo "Usando Dockerfile: $f"
+              break
+            fi
+          done
+
+      - name: Verify Dockerfile was found
+        run: |
+          if [ -z "${DOCKERFILE:-}" ]; then
+            echo "::error::Nenhum Dockerfile all-in-one encontrado no repo oficial. Dockerfiles encontrados:"
+            find upstream -maxdepth 3 -iname "*Dockerfile*"
+            exit 1
+          fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push linux/arm64 image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./upstream
+          file: ${{ env.DOCKERFILE }}
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+            ${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

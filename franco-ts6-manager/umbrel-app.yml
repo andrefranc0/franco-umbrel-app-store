@@ -1,0 +1,33 @@
+manifestVersion: 1
+id: franco-ts6-manager
+category: social
+name: TS6 Manager
+version: "1.12.1"
+tagline: Painel web para TeamSpeak 6 com bots de música e streaming de vídeo
+description: >-
+  TS6 Manager é uma interface web completa para servidores TeamSpeak 6.
+  Inclui gerenciamento de canais, clientes, grupos e permissões, múltiplos bots de música
+  (YouTube, rádio e biblioteca local), automações visuais (Bot Flow) e streaming de vídeo
+  ao vivo / IPTV (YouTube, Twitch, URLs diretas ou listas M3U) via sidecar Go com WebRTC.
+
+  Requisitos: é necessário ter a API WebQuery HTTP ativada no servidor TeamSpeak 6 e uma API key.
+  No primeiro acesso, abra o painel para criar sua conta de administrador em /setup e depois
+  conecte seu servidor em Settings → Connections.
+
+  Observação para Raspberry Pi 5: sem aceleração por hardware (NVENC/AMF), a codificação de vídeo
+  usa CPU — prefira resoluções como 480p ou 720p.
+developer: Uniskela (TS6 Manager)
+website: https://ts6manager.com/
+dependencies: []
+repo: https://github.com/uniskela/ts6-manager
+support: https://github.com/uniskela/ts6-manager/issues
+port: 3000
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: André Franco
+submission: ""
+releaseNotes: >-
+  Empacotamento inicial do TS6 Manager (imagem oficial All-in-One) para UmbrelOS,
+  com nginx, backend e sidecar Go WebRTC em um único container.

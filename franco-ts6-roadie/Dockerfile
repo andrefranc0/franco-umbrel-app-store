@@ -14,25 +14,25 @@ RUN git clone --depth 1 --branch "${TS6_ROADIE_REF}" \
     https://github.com/knkwebservices/ts6-roadie.git .
 
 # Aplica o patch minimo para o painel web funcionar atras do app_proxy do UmbrelOS
-RUN node -e '
-  const fs = require("node:fs");
+RUN node --input-type=commonjs <<'EOF'
+const fs = require("node:fs");
 
-  // 1. Permite web.host 0.0.0.0 / :: na validacao de config.json
-  const cfgPath = "src/config.ts";
-  let cfg = fs.readFileSync(cfgPath, "utf8");
-  const cfgTarget = "need([\x27127.0.0.1\x27, \x27::1\x27, \x27localhost\x27].includes(c.web.host), \x27web.host must be 127.0.0.1, ::1 or localhost (the dashboard is local-only for now)\x27);";
-  const cfgReplace = "need([\x27127.0.0.1\x27, \x27::1\x27, \x27localhost\x27, \x270.0.0.0\x27, \x27::\x27].includes(c.web.host), \x27web.host must be 127.0.0.1, ::1, localhost, 0.0.0.0 or ::\x27);";
-  if (!cfg.includes(cfgTarget)) throw new Error("Patch src/config.ts: trecho esperado nao encontrado");
-  fs.writeFileSync(cfgPath, cfg.replace(cfgTarget, cfgReplace), "utf8");
+// 1. Permite web.host 0.0.0.0 / :: na validacao de config.json
+const cfgPath = "src/config.ts";
+let cfg = fs.readFileSync(cfgPath, "utf8");
+const cfgTarget = "need(['127.0.0.1', '::1', 'localhost'].includes(c.web.host), 'web.host must be 127.0.0.1, ::1 or localhost (the dashboard is local-only for now)');";
+const cfgReplace = "need(['127.0.0.1', '::1', 'localhost', '0.0.0.0', '::'].includes(c.web.host), 'web.host must be 127.0.0.1, ::1, localhost, 0.0.0.0 or ::');";
+if (!cfg.includes(cfgTarget)) throw new Error("Patch src/config.ts: trecho esperado nao encontrado");
+fs.writeFileSync(cfgPath, cfg.replace(cfgTarget, cfgReplace), "utf8");
 
-  // 2. Libera Host headers via TSBOT_WEB_ALLOW_ANY_HOST=1 (para app_proxy do UmbrelOS)
-  const srvPath = "src/cogs/web/server.ts";
-  let srv = fs.readFileSync(srvPath, "utf8");
-  const srvTarget = "if (!allowedHosts().has(host)) return json(res, 403, { error: \x27Not allowed.\x27 });";
-  const srvReplace = "const allowAnyHost = process.env.TSBOT_WEB_ALLOW_ANY_HOST === \x271\x27 || process.env.TSBOT_WEB_ALLOW_ANY_HOST === \x27true\x27;\n    if (!allowAnyHost && !allowedHosts().has(host)) return json(res, 403, { error: \x27Not allowed.\x27 });";
-  if (!srv.includes(srvTarget)) throw new Error("Patch src/cogs/web/server.ts: trecho esperado nao encontrado");
-  fs.writeFileSync(srvPath, srv.replace(srvTarget, srvReplace), "utf8");
-'
+// 2. Libera Host headers via TSBOT_WEB_ALLOW_ANY_HOST=1 (para app_proxy do UmbrelOS)
+const srvPath = "src/cogs/web/server.ts";
+let srv = fs.readFileSync(srvPath, "utf8");
+const srvTarget = "if (!allowedHosts().has(host)) return json(res, 403, { error: 'Not allowed.' });";
+const srvReplace = "const allowAnyHost = process.env.TSBOT_WEB_ALLOW_ANY_HOST === '1' || process.env.TSBOT_WEB_ALLOW_ANY_HOST === 'true';\n    if (!allowAnyHost && !allowedHosts().has(host)) return json(res, 403, { error: 'Not allowed.' });";
+if (!srv.includes(srvTarget)) throw new Error("Patch src/cogs/web/server.ts: trecho esperado nao encontrado");
+fs.writeFileSync(srvPath, srv.replace(srvTarget, srvReplace), "utf8");
+EOF
 
 RUN npm ci && npm run build
 

@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: franco-ts6-roadie
+category: social
+name: TS6 Roadie
+version: "0.27.0"
+tagline: Bot de música e utilitários para TeamSpeak 6 com painel web
+description: >-
+  TS6 Roadie é um bot modular (estilo cogs) para servidores TeamSpeak 6.
+  Ele segue quem o chama, toca músicas do YouTube e rádios online via ffmpeg e yt-dlp,
+  suporta playlists, votação de skip e inclui painel web com login por código único (!weblogin).
+
+  Configuração inicial: após instalar, edite o arquivo config.json em
+  /home/umbrel/umbrel/app-data/franco-ts6-roadie/data/config.json com o endereço
+  do seu servidor TeamSpeak 6 (ex.: franco-ts6_server_1:9987) e o seu Unique ID em "admins".
+developer: KnKWebServices (TS6 Roadie)
+website: https://github.com/knkwebservices/ts6-roadie
+dependencies: []
+repo: https://github.com/knkwebservices/ts6-roadie
+support: https://github.com/knkwebservices/ts6-roadie/issues
+port: 8787
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: André Franco
+submission: ""
+releaseNotes: >-
+  Empacotamento inicial do TS6 Roadie v0.27.0 para UmbrelOS com build automático direto do
+  repositório oficial (amd64/arm64) e painel web ativo na porta 8787.

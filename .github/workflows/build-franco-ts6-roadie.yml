@@ -1,0 +1,66 @@
+name: Build franco-ts6-roadie
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "franco-ts6-roadie/**"
+      - ".github/workflows/build-franco-ts6-roadie.yml"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag ou branch oficial em knkwebservices/ts6-roadie"
+        required: true
+        default: "v0.27.0"
+      tag:
+        description: "Tag da imagem Docker no GHCR"
+        required: true
+        default: "0.27.0"
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Define image name and ref
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "IMAGE_NAME=${REGISTRY}/${OWNER}/franco-ts6-roadie" >> "$GITHUB_ENV"
+          echo "BUILD_REF=${{ github.event.inputs.ref || 'v0.27.0' }}" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=${{ github.event.inputs.tag || '0.27.0' }}" >> "$GITHUB_ENV"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./franco-ts6-roadie
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            TS6_ROADIE_REF=${{ env.BUILD_REF }}
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+            ${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

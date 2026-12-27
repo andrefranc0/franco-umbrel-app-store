@@ -1,0 +1,21 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: franco-ts6-roadie_web_1
+      APP_PORT: 8787
+      PROXY_AUTH_ADD: "false"
+
+  web:
+    image: ghcr.io/andrefranc0/franco-ts6-roadie:0.27.0
+    restart: on-failure
+    stop_grace_period: 15s
+    environment:
+      TSBOT_DATA: /data
+      TSBOT_WEB_ALLOW_ANY_HOST: "1"
+      TS_SERVER_ADDRESS: franco-ts6_server_1:9987
+      TS_SERVER_NICKNAME: Roadie
+      TS_HOME_CHANNEL: Lobby
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
